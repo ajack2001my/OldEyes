@@ -3,8 +3,8 @@
   "shortName": "Old Eyes",
   "longName": "Old Eyes",
   "companyName": "Old Eyes",
-  "versionCode": 1,
-  "versionLabel": "2.0.0",
+  "versionCode": 3,
+  "versionLabel": "2.1.0",
   "sdkVersion": "3",
   "targetPlatforms": ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"],
   "watchapp": {
