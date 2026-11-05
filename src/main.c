@@ -11,283 +11,277 @@
  * prv_app_message_handler are kept as fallback + diagnostic (the watch has
  * no shell access). */
 /* Hardcoded tick locations per screen below (the upload toolchain drops
- * separate .h files, so the tables are inlined). Each tick runs from the
- * actual screen edge (base) to its inner tip (kept from the existing design);
- * rectangles follow the perimeter from 12 o'clock clockwise; rounds follow
- * the circular edge. Diagonal 45-deg ticks at minutes 7/23/37/53 only on
- * rectangle screens. Platforms: 144x168 (aplite/basalt/diorite/flint),
+ * separate .h files, so the tables are inlined). All 60 ticks are at 6-degree
+ * intervals, start on the screen edge and point along a radius toward the
+ * screen centre. Every fifth tick is the longer 5-minute mark; other ticks are
+ * 60% of its length. Platforms: 144x168 (aplite/basalt/diorite/flint),
  * 200x228 (emery), 180 round (chalk), 260 round (gabbro). */
 /* Tick table format. Every 60-entry table below encodes one tick mark as a
- * line from (x1,y1) to (x2,y2). The base (x1,y1) sits on the actual screen
- * edge; the tip (x2,y2) points inward and is kept from the existing design.
- * Rectangles: vertical ticks (x1==x2), horizontal ticks (y1==y2), plus four
- * corner diagonals at minutes 7/23/37/53. Rounds: all ticks are radial (both
- * coordinates change). Entries run in minute order starting at 12 o'clock
- * going clockwise. Tables were generated/edited once by script (no trig at
- * runtime), with the tips 2 px deeper than the original design and the
- * bases extended to the screen edge (see _OpenCode_understanding.txt
- * entries (m)/(n)/(hh)). */
+ * line from (x1,y1) to (x2,y2). The base (x1,y1) sits on the screen boundary;
+ * the tip (x2,y2) is on the same ray toward the screen centre. Entries run in
+ * minute order starting at 12 o'clock clockwise; minutes divisible by 5 are
+ * the long ticks. Integer coordinates are rounded to the nearest pixel. */
 typedef struct { int16_t x1; int16_t y1; int16_t x2; int16_t y2; } TickLoc;
 #define TICK_COUNT 60
 #if PBL_DISPLAY_WIDTH == 144
 /* aplite/basalt/diorite/flint 144x168 - 60 ticks */
 #define LINE_T 4
 static const TickLoc TICKS[TICK_COUNT] = {
-    { 72, 0, 72, 9 },
-    { 82, 0, 82, 7 },
-    { 92, 0, 92, 7 },
-    { 103, 0, 103, 7 },
-    { 113, 0, 113, 7 },
-    { 123, 0, 123, 9 },
-    { 133, 0, 133, 7 },
-    { 143, 1, 138, 6 },
-    { 143, 13, 137, 13 },
-    { 143, 23, 137, 23 },
-    { 143, 33, 135, 33 },
-    { 143, 43, 137, 43 },
-    { 143, 53, 137, 53 },
-    { 143, 64, 137, 64 },
-    { 143, 74, 137, 74 },
-    { 143, 84, 135, 84 },
-    { 143, 94, 137, 94 },
-    { 143, 104, 137, 104 },
-    { 143, 115, 137, 115 },
-    { 143, 125, 137, 125 },
-    { 143, 135, 135, 135 },
-    { 143, 145, 137, 145 },
-    { 143, 155, 137, 155 },
-    { 143, 167, 138, 162 },
-    { 133, 167, 133, 161 },
-    { 123, 167, 123, 159 },
-    { 113, 167, 113, 161 },
-    { 103, 167, 103, 161 },
-    { 92, 167, 92, 161 },
-    { 82, 167, 82, 161 },
-    { 72, 167, 72, 159 },
-    { 62, 167, 62, 161 },
-    { 52, 167, 52, 161 },
-    { 41, 167, 41, 161 },
-    { 31, 167, 31, 161 },
-    { 21, 167, 21, 159 },
-    { 11, 167, 11, 161 },
-    { 1, 167, 6, 162 },
-    { 0, 155, 7, 155 },
-    { 0, 145, 7, 145 },
-    { 0, 135, 9, 135 },
-    { 0, 125, 7, 125 },
-    { 0, 115, 7, 115 },
-    { 0, 104, 7, 104 },
-    { 0, 94, 7, 94 },
-    { 0, 84, 9, 84 },
-    { 0, 74, 7, 74 },
-    { 0, 64, 7, 64 },
-    { 0, 53, 7, 53 },
-    { 0, 43, 7, 43 },
-    { 0, 33, 9, 33 },
-    { 0, 23, 7, 23 },
-    { 0, 13, 7, 13 },
-    { 0, 0, 6, 6 },
-    { 11, 0, 11, 7 },
-    { 21, 0, 21, 9 },
-    { 31, 0, 31, 7 },
-    { 41, 0, 41, 7 },
-    { 52, 0, 52, 7 },
-    { 62, 0, 62, 7 },
+    { 72, 0, 72, 15 },
+    { 81, 0, 80, 9 },
+    { 90, 0, 88, 9 },
+    { 99, 0, 97, 9 },
+    { 109, 0, 106, 8 },
+    { 120, 0, 113, 13 },
+    { 133, 0, 128, 7 },
+    { 143, 5, 137, 12 },
+    { 143, 20, 136, 26 },
+    { 143, 32, 136, 38 },
+    { 143, 43, 130, 51 },
+    { 143, 52, 135, 56 },
+    { 143, 61, 134, 64 },
+    { 143, 69, 134, 71 },
+    { 143, 77, 134, 77 },
+    { 143, 84, 128, 84 },
+    { 143, 91, 134, 91 },
+    { 143, 99, 134, 97 },
+    { 143, 107, 134, 104 },
+    { 143, 116, 135, 112 },
+    { 143, 125, 130, 117 },
+    { 143, 136, 136, 130 },
+    { 143, 148, 136, 142 },
+    { 143, 163, 137, 156 },
+    { 132, 167, 127, 160 },
+    { 120, 167, 112, 154 },
+    { 109, 167, 105, 159 },
+    { 99, 167, 96, 158 },
+    { 90, 167, 88, 158 },
+    { 81, 167, 80, 158 },
+    { 72, 167, 72, 152 },
+    { 63, 167, 64, 158 },
+    { 54, 167, 56, 158 },
+    { 45, 167, 48, 158 },
+    { 35, 167, 39, 159 },
+    { 24, 167, 32, 154 },
+    { 12, 167, 17, 160 },
+    { 0, 164, 6, 157 },
+    { 0, 149, 7, 143 },
+    { 0, 136, 7, 131 },
+    { 0, 126, 13, 118 },
+    { 0, 116, 8, 112 },
+    { 0, 107, 9, 105 },
+    { 0, 99, 9, 97 },
+    { 0, 92, 9, 91 },
+    { 0, 84, 15, 84 },
+    { 0, 76, 9, 77 },
+    { 0, 69, 9, 71 },
+    { 0, 61, 9, 63 },
+    { 0, 52, 8, 56 },
+    { 0, 42, 13, 50 },
+    { 0, 32, 7, 37 },
+    { 0, 19, 7, 25 },
+    { 0, 4, 6, 11 },
+    { 11, 0, 16, 7 },
+    { 24, 0, 31, 13 },
+    { 35, 0, 38, 8 },
+    { 45, 0, 47, 9 },
+    { 54, 0, 56, 9 },
+    { 63, 0, 64, 9 }
 };
 #elif PBL_DISPLAY_WIDTH == 200
 /* emery   200x228 rect - 60 ticks */
 #define LINE_T 5
 static const TickLoc TICKS[TICK_COUNT] = {
-    { 100, 0, 100, 12 },
-    { 114, 0, 114, 9 },
-    { 128, 0, 128, 9 },
-    { 142, 0, 142, 9 },
-    { 156, 0, 156, 9 },
-    { 170, 0, 170, 12 },
-    { 184, 0, 184, 9 },
-    { 199, 1, 192, 8 },
-    { 199, 16, 191, 16 },
-    { 199, 30, 191, 30 },
-    { 199, 44, 188, 44 },
-    { 199, 58, 191, 58 },
-    { 199, 72, 191, 72 },
-    { 199, 86, 191, 86 },
-    { 199, 100, 191, 100 },
-    { 199, 114, 188, 114 },
-    { 199, 128, 191, 128 },
-    { 199, 142, 191, 142 },
-    { 199, 156, 191, 156 },
-    { 199, 170, 191, 170 },
-    { 199, 184, 188, 184 },
-    { 199, 198, 191, 198 },
-    { 199, 212, 191, 212 },
-    { 199, 227, 192, 220 },
-    { 184, 227, 184, 219 },
-    { 170, 227, 170, 216 },
-    { 156, 227, 156, 219 },
-    { 142, 227, 142, 219 },
-    { 128, 227, 128, 219 },
-    { 114, 227, 114, 219 },
-    { 100, 227, 100, 216 },
-    { 86, 227, 86, 219 },
-    { 72, 227, 72, 219 },
-    { 58, 227, 58, 219 },
-    { 44, 227, 44, 219 },
-    { 30, 227, 30, 216 },
-    { 16, 227, 16, 219 },
-    { 1, 227, 8, 220 },
-    { 0, 212, 9, 212 },
-    { 0, 198, 9, 198 },
-    { 0, 184, 12, 184 },
-    { 0, 170, 9, 170 },
-    { 0, 156, 9, 156 },
-    { 0, 142, 9, 142 },
-    { 0, 128, 9, 128 },
-    { 0, 114, 12, 114 },
-    { 0, 100, 9, 100 },
-    { 0, 86, 9, 86 },
-    { 0, 72, 9, 72 },
-    { 0, 58, 9, 58 },
-    { 0, 44, 12, 44 },
-    { 0, 30, 9, 30 },
-    { 0, 16, 9, 16 },
-    { 0, 0, 8, 8 },
-    { 16, 0, 16, 9 },
-    { 30, 0, 30, 12 },
-    { 44, 0, 44, 9 },
-    { 58, 0, 58, 9 },
-    { 72, 0, 72, 9 },
-    { 86, 0, 86, 9 },
+    { 100, 0, 100, 20 },
+    { 112, 0, 111, 12 },
+    { 124, 0, 122, 12 },
+    { 137, 0, 133, 11 },
+    { 151, 0, 146, 11 },
+    { 166, 0, 156, 17 },
+    { 183, 0, 176, 10 },
+    { 199, 4, 191, 13 },
+    { 199, 25, 190, 33 },
+    { 199, 42, 189, 49 },
+    { 199, 57, 182, 67 },
+    { 199, 70, 188, 75 },
+    { 199, 82, 188, 86 },
+    { 199, 93, 187, 95 },
+    { 199, 104, 187, 105 },
+    { 199, 114, 179, 114 },
+    { 199, 124, 187, 123 },
+    { 199, 135, 187, 133 },
+    { 199, 146, 188, 142 },
+    { 199, 158, 188, 153 },
+    { 199, 171, 182, 161 },
+    { 199, 186, 189, 179 },
+    { 199, 203, 190, 195 },
+    { 199, 224, 191, 215 },
+    { 182, 227, 175, 217 },
+    { 165, 227, 155, 210 },
+    { 150, 227, 145, 216 },
+    { 137, 227, 133, 216 },
+    { 124, 227, 122, 215 },
+    { 112, 227, 111, 215 },
+    { 100, 227, 100, 207 },
+    { 88, 227, 89, 215 },
+    { 76, 227, 78, 215 },
+    { 63, 227, 67, 216 },
+    { 50, 227, 55, 216 },
+    { 35, 227, 45, 210 },
+    { 18, 227, 25, 217 },
+    { 0, 225, 8, 216 },
+    { 0, 204, 9, 196 },
+    { 0, 187, 10, 180 },
+    { 0, 172, 17, 162 },
+    { 0, 159, 11, 154 },
+    { 0, 146, 11, 143 },
+    { 0, 135, 12, 133 },
+    { 0, 125, 12, 123 },
+    { 0, 114, 20, 114 },
+    { 0, 103, 12, 105 },
+    { 0, 93, 12, 95 },
+    { 0, 82, 11, 85 },
+    { 0, 69, 11, 74 },
+    { 0, 56, 17, 66 },
+    { 0, 41, 10, 48 },
+    { 0, 24, 9, 32 },
+    { 0, 3, 8, 12 },
+    { 17, 0, 24, 10 },
+    { 34, 0, 44, 17 },
+    { 49, 0, 54, 11 },
+    { 63, 0, 67, 11 },
+    { 76, 0, 78, 12 },
+    { 88, 0, 89, 12 }
 };
 #elif PBL_DISPLAY_WIDTH == 180
 /* chalk   180x180 round - 60 ticks */
-#define LINE_T 5
+#define LINE_T 6
 static const TickLoc TICKS[TICK_COUNT] = {
-    { 90, 0, 90, 11 },
-    { 99, 0, 99, 9 },
-    { 109, 2, 105, 11 },
-    { 118, 5, 114, 13 },
-    { 126, 8, 122, 16 },
-    { 135, 12, 128, 22 },
-    { 143, 17, 137, 25 },
-    { 150, 23, 144, 30 },
-    { 157, 30, 150, 36 },
-    { 163, 37, 155, 43 },
-    { 168, 45, 158, 51 },
-    { 172, 54, 164, 58 },
-    { 175, 62, 167, 66 },
-    { 178, 71, 169, 75 },
-    { 179, 81, 171, 81 },
-    { 179, 90, 169, 90 },
-    { 179, 99, 171, 99 },
-    { 178, 109, 169, 105 },
-    { 175, 118, 167, 114 },
-    { 172, 126, 164, 122 },
-    { 168, 135, 158, 128 },
-    { 163, 143, 155, 137 },
-    { 157, 150, 150, 144 },
-    { 150, 157, 144, 150 },
-    { 143, 163, 137, 155 },
-    { 135, 168, 128, 158 },
-    { 126, 172, 122, 164 },
-    { 118, 175, 114, 167 },
-    { 109, 178, 105, 169 },
-    { 99, 179, 99, 171 },
-    { 90, 179, 90, 169 },
-    { 81, 179, 81, 171 },
-    { 71, 178, 75, 169 },
-    { 62, 175, 66, 167 },
-    { 54, 172, 58, 164 },
-    { 45, 168, 52, 158 },
-    { 37, 163, 43, 155 },
-    { 30, 157, 36, 150 },
-    { 23, 150, 30, 144 },
-    { 17, 143, 25, 137 },
-    { 12, 135, 22, 129 },
-    { 8, 126, 16, 122 },
-    { 5, 118, 13, 114 },
-    { 2, 109, 11, 105 },
-    { 0, 99, 9, 99 },
-    { 0, 90, 11, 90 },
-    { 0, 81, 9, 81 },
-    { 2, 71, 11, 75 },
-    { 5, 62, 13, 66 },
-    { 8, 54, 16, 58 },
-    { 12, 45, 22, 51 },
-    { 17, 37, 25, 43 },
-    { 23, 30, 30, 36 },
-    { 30, 23, 36, 30 },
-    { 37, 17, 43, 25 },
-    { 45, 12, 52, 22 },
-    { 54, 8, 58, 16 },
-    { 62, 5, 66, 13 },
-    { 71, 2, 75, 11 },
-    { 81, 0, 81, 9 },
+    { 90, 0, 90, 20 },
+    { 99, 0, 98, 12 },
+    { 109, 2, 106, 14 },
+    { 118, 4, 114, 16 },
+    { 127, 8, 122, 19 },
+    { 135, 12, 125, 29 },
+    { 143, 17, 136, 27 },
+    { 150, 23, 142, 32 },
+    { 157, 30, 148, 38 },
+    { 163, 37, 153, 44 },
+    { 168, 45, 151, 55 },
+    { 172, 53, 161, 58 },
+    { 176, 62, 164, 66 },
+    { 178, 71, 166, 74 },
+    { 179, 81, 168, 82 },
+    { 179, 90, 160, 90 },
+    { 179, 99, 168, 98 },
+    { 178, 109, 166, 106 },
+    { 176, 118, 164, 114 },
+    { 172, 127, 161, 122 },
+    { 168, 135, 151, 125 },
+    { 163, 143, 153, 136 },
+    { 157, 150, 148, 142 },
+    { 150, 157, 142, 148 },
+    { 143, 163, 136, 153 },
+    { 135, 168, 125, 151 },
+    { 127, 172, 122, 161 },
+    { 118, 176, 114, 164 },
+    { 109, 178, 106, 166 },
+    { 99, 179, 98, 168 },
+    { 90, 179, 90, 160 },
+    { 81, 179, 82, 168 },
+    { 71, 178, 74, 166 },
+    { 62, 176, 66, 164 },
+    { 53, 172, 58, 161 },
+    { 45, 168, 55, 151 },
+    { 37, 163, 44, 153 },
+    { 30, 157, 38, 148 },
+    { 23, 150, 32, 142 },
+    { 17, 143, 27, 136 },
+    { 12, 135, 29, 125 },
+    { 8, 127, 19, 122 },
+    { 4, 118, 16, 114 },
+    { 2, 109, 14, 106 },
+    { 0, 99, 12, 98 },
+    { 0, 90, 20, 90 },
+    { 0, 81, 12, 82 },
+    { 2, 71, 14, 74 },
+    { 4, 62, 16, 66 },
+    { 8, 53, 19, 58 },
+    { 12, 45, 29, 55 },
+    { 17, 37, 27, 44 },
+    { 23, 30, 32, 38 },
+    { 30, 23, 38, 32 },
+    { 37, 17, 44, 27 },
+    { 45, 12, 55, 29 },
+    { 53, 8, 58, 19 },
+    { 62, 4, 66, 16 },
+    { 71, 2, 74, 14 },
+    { 81, 0, 82, 12 }
 };
 #elif PBL_DISPLAY_WIDTH == 260
 /* gabbro  260x260 round - 60 ticks */
-#define LINE_T 6
+#define LINE_T 7
 static const TickLoc TICKS[TICK_COUNT] = {
-    { 130, 0, 130, 14 },
-    { 144, 1, 143, 12 },
-    { 157, 3, 153, 14 },
-    { 170, 6, 165, 17 },
-    { 183, 11, 177, 21 },
-    { 195, 17, 187, 30 },
-    { 206, 25, 199, 34 },
-    { 217, 34, 209, 42 },
-    { 226, 43, 218, 51 },
-    { 235, 54, 226, 61 },
-    { 242, 64, 230, 73 },
-    { 249, 77, 239, 83 },
-    { 254, 90, 243, 95 },
-    { 257, 103, 246, 107 },
-    { 259, 116, 248, 117 },
-    { 259, 130, 246, 130 },
-    { 259, 144, 248, 143 },
-    { 257, 157, 246, 153 },
-    { 254, 170, 243, 165 },
-    { 249, 183, 239, 177 },
-    { 243, 195, 230, 187 },
-    { 235, 206, 226, 199 },
-    { 226, 217, 218, 209 },
-    { 217, 226, 209, 218 },
-    { 206, 235, 199, 226 },
-    { 195, 243, 187, 230 },
-    { 183, 249, 177, 239 },
-    { 170, 254, 165, 243 },
-    { 157, 257, 153, 246 },
-    { 144, 259, 143, 248 },
-    { 130, 259, 130, 246 },
-    { 116, 259, 117, 248 },
-    { 103, 257, 107, 246 },
-    { 90, 254, 95, 243 },
-    { 77, 249, 83, 239 },
-    { 65, 243, 73, 230 },
-    { 54, 235, 61, 226 },
-    { 43, 226, 51, 218 },
-    { 34, 217, 42, 209 },
-    { 25, 206, 34, 199 },
-    { 18, 196, 30, 187 },
-    { 11, 183, 21, 177 },
-    { 6, 170, 17, 165 },
-    { 3, 157, 14, 153 },
-    { 1, 144, 12, 143 },
-    { 0, 130, 14, 130 },
-    { 1, 116, 12, 117 },
-    { 3, 103, 14, 107 },
-    { 6, 90, 17, 95 },
-    { 11, 77, 21, 83 },
-    { 18, 64, 30, 73 },
-    { 25, 54, 34, 61 },
-    { 34, 43, 42, 51 },
-    { 43, 34, 51, 42 },
-    { 54, 25, 61, 34 },
-    { 65, 17, 73, 30 },
-    { 77, 11, 83, 21 },
-    { 90, 6, 95, 17 },
-    { 103, 3, 107, 14 },
-    { 116, 1, 117, 12 },
+    { 130, 0, 130, 25 },
+    { 144, 1, 142, 16 },
+    { 157, 3, 154, 18 },
+    { 170, 6, 166, 21 },
+    { 183, 11, 177, 25 },
+    { 195, 17, 183, 39 },
+    { 206, 25, 198, 37 },
+    { 217, 33, 207, 45 },
+    { 227, 43, 215, 53 },
+    { 235, 54, 223, 62 },
+    { 243, 65, 221, 77 },
+    { 249, 77, 235, 83 },
+    { 254, 90, 239, 94 },
+    { 257, 103, 242, 106 },
+    { 259, 116, 244, 118 },
+    { 259, 130, 235, 130 },
+    { 259, 144, 244, 142 },
+    { 257, 157, 242, 154 },
+    { 254, 170, 239, 166 },
+    { 249, 183, 235, 177 },
+    { 243, 195, 221, 182 },
+    { 235, 206, 223, 198 },
+    { 227, 217, 215, 207 },
+    { 217, 227, 207, 215 },
+    { 206, 235, 198, 223 },
+    { 195, 243, 183, 221 },
+    { 183, 249, 177, 235 },
+    { 170, 254, 166, 239 },
+    { 157, 257, 154, 242 },
+    { 144, 259, 142, 244 },
+    { 130, 259, 130, 235 },
+    { 116, 259, 118, 244 },
+    { 103, 257, 106, 242 },
+    { 90, 254, 94, 239 },
+    { 77, 249, 83, 235 },
+    { 65, 243, 77, 221 },
+    { 54, 235, 62, 223 },
+    { 43, 227, 53, 215 },
+    { 33, 217, 45, 207 },
+    { 25, 206, 37, 198 },
+    { 17, 195, 39, 183 },
+    { 11, 183, 25, 177 },
+    { 6, 170, 21, 166 },
+    { 3, 157, 18, 154 },
+    { 1, 144, 16, 142 },
+    { 0, 130, 25, 130 },
+    { 1, 116, 16, 118 },
+    { 3, 103, 18, 106 },
+    { 6, 90, 21, 94 },
+    { 11, 77, 25, 83 },
+    { 17, 65, 39, 77 },
+    { 25, 54, 37, 62 },
+    { 33, 43, 45, 53 },
+    { 43, 33, 53, 45 },
+    { 54, 25, 62, 37 },
+    { 65, 17, 77, 39 },
+    { 77, 11, 83, 25 },
+    { 90, 6, 94, 21 },
+    { 103, 3, 106, 18 },
+    { 116, 1, 118, 16 }
 };
 #else
 #error "OldEyes: unsupported display resolution"
@@ -487,11 +481,12 @@ static void prv_draw_text_hcentered(GContext *ctx, const char *text, GFont font,
                      GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
 }
 
-/* The minute progress line (minute 0 = nothing, minute 59 = the full
+/* The minute progress line (minute 0 = nothing, minute 59 = a closed full
  * border). It starts at 12 o'clock and runs clockwise for minute/59 of the
- * perimeter. Round screens draw a swept circle arc; rectangle screens walk
- * the five polyline segments around the edge. The stroke width (LINE_T) and
- * the small inset `c` keep the line just inside the tick ring at the rim. */
+ * perimeter. Round screens draw a swept circle arc (a closed circle at 59);
+ * rectangle screens walk the five polyline segments around the edge. On
+ * rectangles, `c` positions the stroke so its outer edge meets the display
+ * border. */
 static void prv_draw_minute_line(GContext *ctx, int32_t minute) {
   if (minute <= 0) {
     return;
@@ -501,20 +496,21 @@ static void prv_draw_minute_line(GContext *ctx, int32_t minute) {
   /* Round screens: an arc around the circular edge. */
   const int16_t center = SCR_W / 2;
   const int16_t radius = (SCR_W / 2) - (LINE_T / 2);
-  int32_t sweep = (int32_t)(((int64_t)minute * TRIG_MAX_ANGLE) / 59);
-  if (sweep >= TRIG_MAX_ANGLE) {
-    sweep = TRIG_MAX_ANGLE - 1;
-  }
-  int32_t start = (TRIG_MAX_ANGLE / 4 - sweep) & (TRIG_MAX_ANGLE - 1);
-  GRect arc_box = GRect(center - radius, center - radius, radius * 2, radius * 2);
   graphics_context_set_stroke_width(ctx, LINE_T);
-  graphics_draw_arc(ctx, arc_box, GOvalScaleModeFitCircle, start, TRIG_MAX_ANGLE / 4);
+  if (minute >= 59) {
+    /* Use the closed-circle primitive at 100% to avoid an arc seam. */
+    graphics_draw_circle(ctx, GPoint(center, center), radius);
+    return;
+  }
+  const int32_t sweep = (int32_t)(((int64_t)minute * TRIG_MAX_ANGLE) / 59);
+  GRect arc_box = GRect(center - radius, center - radius, radius * 2, radius * 2);
+  /* Pebble's arc angle 0 is 12 o'clock; angles increase clockwise. */
+  graphics_draw_arc(ctx, arc_box, GOvalScaleModeFitCircle, 0, sweep);
 #else
-  /* Rectangular screens: a polyline along the screen edge, starting at
-   * 12 o'clock (top edge centre) running clockwise, minute/59 of the way. */
-  const int8_t c = (LINE_T / 2) + 1;
-  const int16_t w = SCR_W - c;
-  const int16_t h = SCR_H - c;
+  /* Rectangular screens: keep the outer stroke edge on the display border. */
+  const int8_t c = LINE_T / 2;
+  const int16_t w = SCR_W - 1 - c;
+  const int16_t h = SCR_H - 1 - c;
 
   GPoint corners[5];
   corners[0] = GPoint(w, c);             /* top-right */
@@ -524,10 +520,10 @@ static void prv_draw_minute_line(GContext *ctx, int32_t minute) {
   corners[4] = GPoint(SCR_W / 2, c);     /* back to 12 o'clock */
 
   const int32_t seg_len[5] = {
-    SCR_W / 2 - c,
-    SCR_H - 2 * c,
-    SCR_W - 2 * c,
-    SCR_H - 2 * c,
+    w - SCR_W / 2,
+    h - c,
+    w - c,
+    h - c,
     SCR_W / 2 - c
   };
   const int32_t perimeter = seg_len[0] + seg_len[1] + seg_len[2] +
@@ -600,8 +596,7 @@ static void prv_draw_normal(GContext *ctx, struct tm *t) {
   graphics_context_set_fill_color(ctx, bg);
   graphics_fill_rect(ctx, GRect(0, 0, SCR_W, SCR_H), 0, GCornerNone);
 
-  /* ticks: all 60 hardcoded, each starts on the screen edge and points
-   * inward (entry (hh) in _OpenCode_understanding.txt) */
+  /* All 60 edge-to-centre ticks; every fifth is the longer 5-minute mark. */
   graphics_context_set_stroke_width(ctx, 2);
   graphics_context_set_stroke_color(ctx, ink);
   for (int i = 0; i < TICK_COUNT; i++) {
