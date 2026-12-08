@@ -2,20 +2,20 @@
 /* AppMessage uses RAW NUMERIC key IDs. CloudPebble's toolchain never emits
  * the message-key table (build log: "message_key_header: -> ..." has no
  * sources), so symbolic-keyed fields are dropped by the phone at send time
- * ("k: empty"). The JS companion therefore sends {10001: sunrise, 10002:
- * sunset, 10003: 'T:'+temp, 10004: 'D:'+desc, 10005: 'L:'+place, 10006:
- * 'A:'+aqi}; the IDs map to the toolchain's auto-assignment base 10000 from
- * package.json messageKeys (request=10000 unused, then sunrise..weather_aqi
- * = 10001..10006). dict_find() on those IDs is the primary path
+ * ("k: empty"). The JS companion therefore sends {10000: sunrise, 10001:
+ * sunset, 10002: 'T:'+temp, 10003: 'D:'+desc, 10004: 'L:'+place, 10005:
+ * 'A:'+aqi}; these IDs map to package.json messageKeys starting at 10000.
+ * dict_find() on those IDs is the primary path
  * (order-independent); the marker/value scan and the "k:" diag dump in
  * prv_app_message_handler are kept as fallback + diagnostic (the watch has
  * no shell access). */
 /* Hardcoded tick locations per screen below (the upload toolchain drops
  * separate .h files, so the tables are inlined). All 60 ticks are at 6-degree
- * intervals, start on the screen edge and point along a radius toward the
- * screen centre. Every fifth tick is the longer 5-minute mark; other ticks are
- * 60% of its length. Platforms: 144x168 (aplite/basalt/diorite/flint),
- * 200x228 (emery), 180 round (chalk), 260 round (gabbro). */
+ * intervals, start on the screen edge and point toward the screen centre.
+ * Every fifth tick is the longer 5-minute mark. On rectangular screens only,
+ * pull each long tick's inner tip 1 px toward the rim; round ticks are unchanged.
+ * Platforms: 144x168 (aplite/basalt/diorite/flint), 200x228 (emery), 180 round
+ * (chalk), 260 round (gabbro). */
 /* Tick table format. Every 60-entry table below encodes one tick mark as a
  * line from (x1,y1) to (x2,y2). The base (x1,y1) sits on the screen boundary;
  * the tip (x2,y2) is on the same ray toward the screen centre. Entries run in
@@ -27,62 +27,62 @@ typedef struct { int16_t x1; int16_t y1; int16_t x2; int16_t y2; } TickLoc;
 /* aplite/basalt/diorite/flint 144x168 - 60 ticks */
 #define LINE_T 4
 static const TickLoc TICKS[TICK_COUNT] = {
-    { 72, 0, 72, 15 },
+    { 72, 0, 72, 14 },
     { 81, 0, 80, 9 },
     { 90, 0, 88, 9 },
     { 99, 0, 97, 9 },
     { 109, 0, 106, 8 },
-    { 120, 0, 113, 13 },
+    { 120, 0, 113, 12 },
     { 133, 0, 128, 7 },
     { 143, 5, 137, 12 },
     { 143, 20, 136, 26 },
     { 143, 32, 136, 38 },
-    { 143, 43, 130, 51 },
+    { 143, 43, 131, 50 },
     { 143, 52, 135, 56 },
     { 143, 61, 134, 64 },
     { 143, 69, 134, 71 },
     { 143, 77, 134, 77 },
-    { 143, 84, 128, 84 },
+    { 143, 84, 129, 84 },
     { 143, 91, 134, 91 },
     { 143, 99, 134, 97 },
     { 143, 107, 134, 104 },
     { 143, 116, 135, 112 },
-    { 143, 125, 130, 117 },
+    { 143, 125, 131, 118 },
     { 143, 136, 136, 130 },
     { 143, 148, 136, 142 },
     { 143, 163, 137, 156 },
     { 132, 167, 127, 160 },
-    { 120, 167, 112, 154 },
+    { 120, 167, 113, 155 },
     { 109, 167, 105, 159 },
     { 99, 167, 96, 158 },
     { 90, 167, 88, 158 },
     { 81, 167, 80, 158 },
-    { 72, 167, 72, 152 },
+    { 72, 167, 72, 153 },
     { 63, 167, 64, 158 },
     { 54, 167, 56, 158 },
     { 45, 167, 48, 158 },
     { 35, 167, 39, 159 },
-    { 24, 167, 32, 154 },
+    { 24, 167, 31, 155 },
     { 12, 167, 17, 160 },
     { 0, 164, 6, 157 },
     { 0, 149, 7, 143 },
     { 0, 136, 7, 131 },
-    { 0, 126, 13, 118 },
+    { 0, 126, 12, 119 },
     { 0, 116, 8, 112 },
     { 0, 107, 9, 105 },
     { 0, 99, 9, 97 },
     { 0, 92, 9, 91 },
-    { 0, 84, 15, 84 },
+    { 0, 84, 14, 84 },
     { 0, 76, 9, 77 },
     { 0, 69, 9, 71 },
     { 0, 61, 9, 63 },
     { 0, 52, 8, 56 },
-    { 0, 42, 13, 50 },
+    { 0, 42, 12, 49 },
     { 0, 32, 7, 37 },
     { 0, 19, 7, 25 },
     { 0, 4, 6, 11 },
     { 11, 0, 16, 7 },
-    { 24, 0, 31, 13 },
+    { 24, 0, 31, 12 },
     { 35, 0, 38, 8 },
     { 45, 0, 47, 9 },
     { 54, 0, 56, 9 },
@@ -92,62 +92,62 @@ static const TickLoc TICKS[TICK_COUNT] = {
 /* emery   200x228 rect - 60 ticks */
 #define LINE_T 5
 static const TickLoc TICKS[TICK_COUNT] = {
-    { 100, 0, 100, 20 },
+    { 100, 0, 100, 19 },
     { 112, 0, 111, 12 },
     { 124, 0, 122, 12 },
     { 137, 0, 133, 11 },
     { 151, 0, 146, 11 },
-    { 166, 0, 156, 17 },
+    { 166, 0, 157, 16 },
     { 183, 0, 176, 10 },
     { 199, 4, 191, 13 },
     { 199, 25, 190, 33 },
     { 199, 42, 189, 49 },
-    { 199, 57, 182, 67 },
+    { 199, 57, 183, 66 },
     { 199, 70, 188, 75 },
     { 199, 82, 188, 86 },
     { 199, 93, 187, 95 },
     { 199, 104, 187, 105 },
-    { 199, 114, 179, 114 },
+    { 199, 114, 180, 114 },
     { 199, 124, 187, 123 },
     { 199, 135, 187, 133 },
     { 199, 146, 188, 142 },
     { 199, 158, 188, 153 },
-    { 199, 171, 182, 161 },
+    { 199, 171, 183, 162 },
     { 199, 186, 189, 179 },
     { 199, 203, 190, 195 },
     { 199, 224, 191, 215 },
     { 182, 227, 175, 217 },
-    { 165, 227, 155, 210 },
+    { 165, 227, 156, 211 },
     { 150, 227, 145, 216 },
     { 137, 227, 133, 216 },
     { 124, 227, 122, 215 },
     { 112, 227, 111, 215 },
-    { 100, 227, 100, 207 },
+    { 100, 227, 100, 208 },
     { 88, 227, 89, 215 },
     { 76, 227, 78, 215 },
     { 63, 227, 67, 216 },
     { 50, 227, 55, 216 },
-    { 35, 227, 45, 210 },
+    { 35, 227, 44, 211 },
     { 18, 227, 25, 217 },
     { 0, 225, 8, 216 },
     { 0, 204, 9, 196 },
     { 0, 187, 10, 180 },
-    { 0, 172, 17, 162 },
+    { 0, 172, 16, 163 },
     { 0, 159, 11, 154 },
     { 0, 146, 11, 143 },
     { 0, 135, 12, 133 },
     { 0, 125, 12, 123 },
-    { 0, 114, 20, 114 },
+    { 0, 114, 19, 114 },
     { 0, 103, 12, 105 },
     { 0, 93, 12, 95 },
     { 0, 82, 11, 85 },
     { 0, 69, 11, 74 },
-    { 0, 56, 17, 66 },
+    { 0, 56, 16, 65 },
     { 0, 41, 10, 48 },
     { 0, 24, 9, 32 },
     { 0, 3, 8, 12 },
     { 17, 0, 24, 10 },
-    { 34, 0, 44, 17 },
+    { 34, 0, 43, 16 },
     { 49, 0, 54, 11 },
     { 63, 0, 67, 11 },
     { 76, 0, 78, 12 },
@@ -288,22 +288,16 @@ static const TickLoc TICKS[TICK_COUNT] = {
 #endif
 
 
-/* Layout & fonts (directive (ii), see _OpenCode_understanding.txt sec. 5).
- * Rectangle screens split into a top region (holds the hours) and a bottom
- * region (date then steps). ROUND screens split the face in two instead:
- * hours in the top half, date + steps stacked in the bottom half. Every
- * platform below has its own explicit, hardcoded font type, font pixel size
- * and element locations - no shared or derived-from-screen-size macros. One
- * documented exception: the overlay desc/AQI/place row Y positions are
- * measured dynamically (word wrap) so a location name can wrap to 2 lines
- * (directive (nn)) - fonts/px, band, gaps and raise remain per-platform. */
+/* Layout and fonts are selected per display size. Rectangles use a top hour
+ * region and bottom date/steps region; rounds use the upper half for the hour
+ * and stack date/steps in the lower half. Overlay row positions are measured
+ * dynamically so long place names can wrap; fonts, band, gaps and raise remain
+ * platform-specific. */
 #define SCR_W PBL_DISPLAY_WIDTH
 #define SCR_H PBL_DISPLAY_HEIGHT
 
 #if PBL_DISPLAY_WIDTH == 144
-  /* aplite/basalt/diorite. Directives: (kk) date/steps Gothic 28 and
-   * lifted 3 px up (DATE/STEPS_CENTER_OFF 3/30 vs the old 6/33);
-   * (ll) overlay text Gothic 24. */
+  /* aplite/basalt/diorite/flint 144x168; date/steps anchors are 1/27. */
   #define HOURS_FONT        FONT_KEY_ROBOTO_BOLD_SUBSET_49
   #define OVERLAY_TEMP_FONT FONT_KEY_BITHAM_42_BOLD
   #define DATE_FONT         FONT_KEY_GOTHIC_28_BOLD
@@ -314,9 +308,9 @@ static const TickLoc TICKS[TICK_COUNT] = {
   #define BOTTOM_REGION_H   56
   #define HOURS_BOX_W       129
   #define HOURS_BOX_X       7
-  #define HOURS_CENTER_Y    3
-  #define DATE_CENTER_OFF   3
-  #define STEPS_CENTER_OFF  30
+  #define HOURS_BOX_Y       3
+  #define DATE_CENTER_OFF   1
+  #define STEPS_CENTER_OFF  26
   #define OVERLAY_TEMP_Y    3
   #define OVERLAY_GAP       3
   #define OVERLAY_GAP_DA    0
@@ -336,9 +330,9 @@ static const TickLoc TICKS[TICK_COUNT] = {
   #define BOTTOM_REGION_H   76
   #define HOURS_BOX_W       180
   #define HOURS_BOX_X       10
-  #define HOURS_CENTER_Y    3
-  #define DATE_CENTER_OFF   16
-  #define STEPS_CENTER_OFF  45
+  #define HOURS_BOX_Y       3
+  #define DATE_CENTER_OFF   14
+  #define STEPS_CENTER_OFF  42
   #define OVERLAY_TEMP_Y    3
   #define OVERLAY_GAP       3
   #define OVERLAY_GAP_DA    0
@@ -358,7 +352,8 @@ static const TickLoc TICKS[TICK_COUNT] = {
   #define BOTTOM_REGION_H   60
   #define HOURS_BOX_W       162
   #define HOURS_BOX_X       9
-  #define HOURS_CENTER_Y    3
+  #define HOURS_BOX_Y       3
+  #define ROUND_DATE_RAISE  1
   #define DATE_CENTER_OFF   12
   #define STEPS_CENTER_OFF  33
   #define OVERLAY_TEMP_Y    3
@@ -379,7 +374,8 @@ static const TickLoc TICKS[TICK_COUNT] = {
   #define BOTTOM_REGION_H   87
   #define HOURS_BOX_W       234
   #define HOURS_BOX_X       13
-  #define HOURS_CENTER_Y    3
+  #define HOURS_BOX_Y       3
+  #define ROUND_DATE_RAISE  1
   #define DATE_CENTER_OFF   18
   #define STEPS_CENTER_OFF  52
   #define OVERLAY_TEMP_Y    3
@@ -387,7 +383,7 @@ static const TickLoc TICKS[TICK_COUNT] = {
   #define OVERLAY_GAP_DA    0
   #define OVERLAY_ROW_RAISE 8
   #define TEMP_BAND_H       78
-  #define BATTERY_RIGHT_INSET   17
+  #define BATTERY_RIGHT_INSET   18
 #else
   #error "OldEyes: unsupported display resolution"
 #endif
@@ -431,11 +427,15 @@ static const char *const MONTHS[] = {
 };
 
 /* Night (inverted colours) from sunset until sunrise. Until the phone has
- * delivered sunrise/sunset times, assume NIGHT so the face is readable on
- * the default black background. */
+ * delivered sunrise/sunset times, use a local-time fallback: NIGHT 19:00-06:59,
+ * DAY 07:00-18:59. */
 static bool prv_is_night(time_t now) {
   if (s_sunrise == 0 || s_sunset == 0) {
-    return true;
+    struct tm *local_now = localtime(&now);
+    if (!local_now) {
+      return true;
+    }
+    return local_now->tm_hour >= 19 || local_now->tm_hour < 7;
   }
   return (now < s_sunrise) || (now >= s_sunset);
 }
@@ -481,12 +481,13 @@ static void prv_draw_text_hcentered(GContext *ctx, const char *text, GFont font,
                      GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
 }
 
-/* The minute progress line (minute 0 = nothing, minute 59 = a closed full
- * border). It starts at 12 o'clock and runs clockwise for minute/59 of the
- * perimeter. Round screens draw a swept circle arc (a closed circle at 59);
- * rectangle screens walk the five polyline segments around the edge. On
- * rectangles, `c` positions the stroke so its outer edge meets the display
- * border. */
+/* The minute progress line (minute 0 = nothing). It starts at 12 o'clock and
+ * ends at the matching minute tick, advancing 1/60 of a full turn per minute.
+ * At minute 59 it stops at the 59-minute tick, leaving the final 6-degree gap
+ * to 12 o'clock. Round screens draw a swept circle arc; rectangular screens
+ * walk the five polyline segments around the edge and place each endpoint at
+ * that tick's position. On rectangles, `c` positions the stroke so its outer
+ * edge meets the display border. */
 static void prv_draw_minute_line(GContext *ctx, int32_t minute) {
   if (minute <= 0) {
     return;
@@ -497,12 +498,7 @@ static void prv_draw_minute_line(GContext *ctx, int32_t minute) {
   const int16_t center = SCR_W / 2;
   const int16_t radius = (SCR_W / 2) - (LINE_T / 2);
   graphics_context_set_stroke_width(ctx, LINE_T);
-  if (minute >= 59) {
-    /* Use the closed-circle primitive at 100% to avoid an arc seam. */
-    graphics_draw_circle(ctx, GPoint(center, center), radius);
-    return;
-  }
-  const int32_t sweep = (int32_t)(((int64_t)minute * TRIG_MAX_ANGLE) / 59);
+  const int32_t sweep = (int32_t)(((int64_t)minute * TRIG_MAX_ANGLE) / 60);
   GRect arc_box = GRect(center - radius, center - radius, radius * 2, radius * 2);
   /* Pebble's arc angle 0 is 12 o'clock; angles increase clockwise. */
   graphics_draw_arc(ctx, arc_box, GOvalScaleModeFitCircle, 0, sweep);
@@ -526,9 +522,35 @@ static void prv_draw_minute_line(GContext *ctx, int32_t minute) {
     h - c,
     SCR_W / 2 - c
   };
-  const int32_t perimeter = seg_len[0] + seg_len[1] + seg_len[2] +
-                            seg_len[3] + seg_len[4];
-  int32_t rem = (int32_t)(((int64_t)perimeter * minute) / 59);
+  const TickLoc tick = TICKS[minute];
+  const int16_t tick_x = tick.x1;
+  const int16_t tick_y = tick.y1;
+  int32_t rem;
+
+  /* Rectangular ticks are radial, so their spacing along the perimeter is
+   * not uniform. Convert this minute's outer tick point to distance along the
+   * inset border instead of dividing the perimeter into 60 equal pieces. */
+  if (tick_y == 0) {
+    if (tick_x >= SCR_W / 2) {
+      rem = tick_x - SCR_W / 2;
+    } else {
+      const int16_t x = tick_x < c ? c : tick_x;
+      rem = seg_len[0] + seg_len[1] + seg_len[2] + seg_len[3] +
+            (x - c);
+    }
+  } else if (tick_x == SCR_W - 1) {
+    int16_t y = tick_y < c ? c : tick_y;
+    if (y > h) y = h;
+    rem = seg_len[0] + (y - c);
+  } else if (tick_y == SCR_H - 1) {
+    int16_t x = tick_x < c ? c : tick_x;
+    if (x > w) x = w;
+    rem = seg_len[0] + seg_len[1] + (w - x);
+  } else {
+    int16_t y = tick_y < c ? c : tick_y;
+    if (y > h) y = h;
+    rem = seg_len[0] + seg_len[1] + seg_len[2] + (h - y);
+  }
 
   GPoint pts[6];
   int n = 0;
@@ -558,12 +580,13 @@ static void prv_draw_minute_line(GContext *ctx, int32_t minute) {
 #endif
 }
 
-/* Battery indicator (directives (oo)/(pp)). Reads the charge state from
+/* Battery indicator. Reads the charge state from
  * battery_state_service_peek(); while the charger is plugged in it shows
  * "CHRG", otherwise "<n>%" (no 100% special case). Rectangles place it in
- * the top-right corner (BATTERY_TOP / BATTERY_RIGHT_INSET); rounds hang it
- * 3 px above the date text on the far right. Font is the platform's
- * DATE_FONT / ROUND_DATE_FONT. `box` is a right-edge area: the text is drawn
+ * the top-right corner (BATTERY_TOP / BATTERY_RIGHT_INSET); rounds keep the
+ * battery at its previous absolute position while the date moves up 1 px.
+ * Font is the platform's DATE_FONT / ROUND_DATE_FONT. `box` is a right-edge
+ * area: the text is drawn
  * right-aligned so its right edge sits at SCR_W - BATTERY_RIGHT_INSET. */
 static void prv_draw_battery(GContext *ctx, GRect box, GColor ink) {
   BatteryChargeState s = battery_state_service_peek();
@@ -610,14 +633,13 @@ static void prv_draw_normal(GContext *ctx, struct tm *t) {
   graphics_context_set_stroke_color(ctx, ink);
   prv_draw_minute_line(ctx, t->tm_min);
 
-  /* hours: 24h, no leading zero, centred in the 75%-wide box. Round
-   * screens split the face in two - the hour sits in the TOP half,
-   * centred HOURS_CENTER_Y px below the split line (mockup-approved);
-   * rectangle screens keep the whole top region (TOP_REGION_H). */
+  /* Hours: 24h, no leading zero, centred in the 75%-wide box. Round screens
+   * center the text in a half-height box starting HOURS_BOX_Y px from the
+   * top; rectangles use the full TOP_REGION_H box. */
   static char hour_buf[4];
   snprintf(hour_buf, sizeof(hour_buf), "%d", t->tm_hour);
 #if defined(PBL_ROUND)
-  GRect hours_box = GRect(HOURS_BOX_X, HOURS_CENTER_Y, HOURS_BOX_W, SCR_H / 2);
+  GRect hours_box = GRect(HOURS_BOX_X, HOURS_BOX_Y, HOURS_BOX_W, SCR_H / 2);
 #else
   GRect hours_box = GRect(HOURS_BOX_X, 0, HOURS_BOX_W, TOP_REGION_H);
 #endif
@@ -631,11 +653,13 @@ static void prv_draw_normal(GContext *ctx, struct tm *t) {
 #if defined(PBL_ROUND)
   /* Round screens: date and steps live in the BOTTOM half. The date is
    * centred 25% down into it; the steps line is raised so its top edge sits
-   * exactly 3 px below the measured bottom edge of the date text. */
+   * below the measured bottom edge of the date text. The date and steps are
+   * raised by ROUND_DATE_RAISE; the battery stays at its prior absolute
+   * position. */
   GRect measure = GRect(0, 0, SCR_W - 8, 2000);
   GFont round_font = fonts_get_system_font(ROUND_DATE_FONT);
   const int16_t half_h = SCR_H / 2;
-  const int16_t date_c = half_h + half_h / 4;
+  const int16_t date_c = half_h + half_h / 4 - ROUND_DATE_RAISE;
   const GSize date_sz = graphics_text_layout_get_content_size(
       date_buf, round_font, measure, GTextOverflowModeWordWrap,
       GTextAlignmentCenter);
@@ -648,34 +672,60 @@ static void prv_draw_normal(GContext *ctx, struct tm *t) {
   const GSize steps_sz = graphics_text_layout_get_content_size(
       steps_buf, round_font, measure, GTextOverflowModeWordWrap,
       GTextAlignmentCenter);
-  const int16_t steps_c = date_c + date_sz.h / 2 + 3 + steps_sz.h / 2;
+  const int16_t steps_c = date_c + date_sz.h / 2 + 2 + steps_sz.h / 2;
   GRect steps_box = GRect(0, steps_c - half_h / 2, SCR_W, half_h);
+  const int16_t date_text_top = date_box.origin.y +
+      (date_box.size.h - date_sz.h) / 2;
+  const int16_t steps_text_top = steps_box.origin.y +
+      (steps_box.size.h - steps_sz.h) / 2;
+  const int16_t date_text_bottom = date_text_top + date_sz.h;
+  if (steps_text_top <= date_text_bottom) {
+    steps_box.origin.y += date_text_bottom + 1 - steps_text_top;
+  }
   prv_draw_text_centered(ctx, steps_buf, round_font, steps_box, ink);
 #endif
-  /* Battery: 3 px above the measured date text, right edge at the far right
-   * (directives (oo)/(pp)). */
-  const int16_t battery_bottom = date_c - date_sz.h / 2 - 3;
+  /* Keep the battery at its previous absolute position; the date and steps
+   * have moved up 1 px. */
+  const int16_t battery_bottom = date_c + ROUND_DATE_RAISE - date_sz.h / 2 - 3;
   GRect battery_box = GRect(0, battery_bottom - date_sz.h,
                             SCR_W - BATTERY_RIGHT_INSET, date_sz.h);
   prv_draw_battery(ctx, battery_box, ink);
 #else
-  /* bottom region (rectangle screens): date (DD-MMM-YYYY) then steps.
-   * Each line gets its own full-height box centred on its anchor, so
-   * text centres on the anchor even if it wraps to two lines. */
-  GRect date_box = GRect(0, BOTTOM_REGION_Y + DATE_CENTER_OFF - BOTTOM_REGION_H / 2,
+  /* Rectangle date and steps use their per-platform anchors. Measure both so
+   * the raised steps line retains at least a 1 px gap from the date. */
+  GFont date_font = fonts_get_system_font(DATE_FONT);
+  GRect measure_box = GRect(0, 0, SCR_W, BOTTOM_REGION_H);
+  const GSize date_sz = graphics_text_layout_get_content_size(
+      date_buf, date_font, measure_box, GTextOverflowModeWordWrap,
+      GTextAlignmentCenter);
+  int16_t date_center = BOTTOM_REGION_Y + DATE_CENTER_OFF;
+  GRect date_box = GRect(0, date_center - BOTTOM_REGION_H / 2,
                          SCR_W, BOTTOM_REGION_H);
-  prv_draw_text_centered(ctx, date_buf, fonts_get_system_font(DATE_FONT),
-                         date_box, ink);
 #if defined(PBL_HEALTH)
   static char steps_buf[16];
   snprintf(steps_buf, sizeof(steps_buf), "%lu steps",
            (unsigned long)health_service_sum_today(HealthMetricStepCount));
-  GRect steps_box = GRect(0, BOTTOM_REGION_Y + STEPS_CENTER_OFF - BOTTOM_REGION_H / 2,
+  const GSize steps_sz = graphics_text_layout_get_content_size(
+      steps_buf, date_font, measure_box, GTextOverflowModeWordWrap,
+      GTextAlignmentCenter);
+  const int16_t steps_center = BOTTOM_REGION_Y + STEPS_CENTER_OFF;
+  GRect steps_box = GRect(0, steps_center - BOTTOM_REGION_H / 2,
                           SCR_W, BOTTOM_REGION_H);
-  prv_draw_text_centered(ctx, steps_buf, fonts_get_system_font(DATE_FONT),
-                         steps_box, ink);
+  const int16_t date_text_top = date_box.origin.y +
+      (date_box.size.h - date_sz.h) / 2;
+  const int16_t steps_text_top = steps_box.origin.y +
+      (steps_box.size.h - steps_sz.h) / 2;
+  const int16_t date_text_bottom = date_text_top + date_sz.h;
+  if (steps_text_top <= date_text_bottom) {
+    const int16_t raise_date_by = date_text_bottom + 1 - steps_text_top;
+    date_box.origin.y -= raise_date_by;
+  }
 #endif
-  /* Battery: top-right corner (directives (oo)/(pp)). */
+  prv_draw_text_centered(ctx, date_buf, date_font, date_box, ink);
+#if defined(PBL_HEALTH)
+  prv_draw_text_centered(ctx, steps_buf, date_font, steps_box, ink);
+#endif
+  /* Battery: top-right corner. */
   GRect battery_box = GRect(0, BATTERY_TOP, SCR_W - BATTERY_RIGHT_INSET, 40);
   prv_draw_battery(ctx, battery_box, ink);
 #endif
@@ -683,12 +733,10 @@ static void prv_draw_normal(GContext *ctx, struct tm *t) {
 
 /* Shake overlay: a weather card covering the whole screen. Order is
  * temperature, description, AQI, place name. Below the top-anchored temp
- * band, desc/AQI/place are measured with word wrap and packed on EVERY
- * shape (directive (nn)): zero gap between the description and AQI
- * (OVERLAY_GAP_DA), OVERLAY_GAP after that, and the whole block is lifted
- * OVERLAY_ROW_RAISE px so a 2-line location name has headroom below it.
- * The dynamic row Y positions are the documented exception to directive
- * (ii); fonts/px, the band, gaps and raise stay per-platform. If no
+ * band, desc/AQI/place are measured and packed on every shape: zero gap
+ * between description and AQI, OVERLAY_GAP after that, and the row block is
+ * lifted by OVERLAY_ROW_RAISE for wrapped place names. Row positions adapt to
+ * measured text; fonts, band, gaps and raise stay per-platform. If no
  * weather has ever been received, draw a diagnostic status instead
  * (message counts and the "k:" tuple dump), since the watch itself has no
  * shell access. */
@@ -775,11 +823,9 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
   }
 }
 
-/* Shake/overlay sequence. A shake (tap) shows the weather overlay right
- * away during the DAY; at NIGHT it is delayed by 2 s so nothing flashes
- * while the screen is still too dark to matter (directive (ii)). The hide
- * timer keeps the overlay on screen for 5 s, then the normal face
- * returns. Taps while the overlay is showing are ignored. */
+/* A tap shows the weather overlay immediately during the day and after a
+ * 2-second delay at night. It stays visible for 5 seconds; taps while it is
+ * showing are ignored. */
 static void prv_hide_overlay(void *data) {
   (void)data;
   s_overlay_hide_timer = NULL;
@@ -810,7 +856,7 @@ static void prv_tap_handler(AccelAxisType axis, int32_t direction) {
     s_overlay_hide_timer = NULL;
   }
   if (prv_is_night(time(NULL))) {
-    /* Night: hold the overlay 2 s after the tap. */
+    /* Night: delay the overlay by 2 s. */
     s_overlay_show_timer = app_timer_register(2000, prv_show_overlay, NULL);
   } else {
     /* Day: show immediately, no delay. */
@@ -837,12 +883,16 @@ static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   layer_mark_dirty(s_canvas);
 }
 
-/* Repaint when the charge state changes (plug/unplug), so the %/CHRG label
- * updates without waiting for the next minute. The plugged state also drives
- * the redraw suppression: plugging in goes quiet, unplugging repaints. */
+/* Update %/CHRG immediately on plug/unplug, then suppress battery redraws
+ * while the charger remains connected. Quiet time and the weather overlay
+ * still take precedence. */
 static void prv_battery_handler(BatteryChargeState charge) {
+  const bool was_plugged = s_is_plugged;
   s_is_plugged = charge.is_plugged;
-  if (s_overlay_active || prv_redraw_suppressed()) {
+  if (s_overlay_active || quiet_time_is_active()) {
+    return;
+  }
+  if (s_is_plugged && was_plugged) {
     return;
   }
   layer_mark_dirty(s_canvas);
@@ -850,7 +900,7 @@ static void prv_battery_handler(BatteryChargeState charge) {
 
 /* Entry for every phone->watch message (one combined weather payload from
  * src/pkjs/index.js). Field identification scheme is in the top-of-file
- * comment: numeric IDs 10001..10006 are the primary path; the marker/value
+ * comment: numeric IDs 10000..10005 are the primary path; the marker/value
  * scan below is fallback + diagnostics. */
 static void prv_app_message_handler(DictionaryIterator *iter, void *context) {
   (void)context;
@@ -859,32 +909,32 @@ static void prv_app_message_handler(DictionaryIterator *iter, void *context) {
   s_diag[0] = '\0';
   snprintf(s_diag, sizeof(s_diag), "k:");
   size_t dlen = strlen(s_diag);
-  /* Primary path: raw NUMERIC IDs (10001..10006) from src/pkjs/index.js,
+  /* Primary path: raw NUMERIC IDs (10000..10005) from src/pkjs/index.js,
    * which the phone passes verbatim; symbolic names were dropped ("k:
    * empty"). Values are marker-prefixed ("T:" temp, "D:" desc, "L:" place,
    * "A:" aqi), stripped below. dict_find is order-independent. */
   int32_t sunvals[2] = {0, 0};
   int suncount = 0;
   Tuple *tk;
-  if ((tk = dict_find(iter, 10001)) && tk->type == TUPLE_INT) {
+  if ((tk = dict_find(iter, 10000)) && tk->type == TUPLE_INT) {
     s_sunrise = (time_t)tk->value->int32;
   }
-  if ((tk = dict_find(iter, 10002)) && tk->type == TUPLE_INT) {
+  if ((tk = dict_find(iter, 10001)) && tk->type == TUPLE_INT) {
     s_sunset = (time_t)tk->value->int32;
   }
-  if ((tk = dict_find(iter, 10003)) && tk->type == TUPLE_CSTRING &&
+  if ((tk = dict_find(iter, 10002)) && tk->type == TUPLE_CSTRING &&
       strncmp(tk->value->cstring, "T:", 2) == 0) {
     snprintf(s_weather_temp, sizeof(s_weather_temp), "%s", tk->value->cstring + 2);
   }
-  if ((tk = dict_find(iter, 10004)) && tk->type == TUPLE_CSTRING &&
+  if ((tk = dict_find(iter, 10003)) && tk->type == TUPLE_CSTRING &&
       strncmp(tk->value->cstring, "D:", 2) == 0) {
     snprintf(s_weather_desc, sizeof(s_weather_desc), "%s", tk->value->cstring + 2);
   }
-  if ((tk = dict_find(iter, 10005)) && tk->type == TUPLE_CSTRING &&
+  if ((tk = dict_find(iter, 10004)) && tk->type == TUPLE_CSTRING &&
       strncmp(tk->value->cstring, "L:", 2) == 0) {
     snprintf(s_place_name, sizeof(s_place_name), "%s", tk->value->cstring + 2);
   }
-  if ((tk = dict_find(iter, 10006)) && tk->type == TUPLE_CSTRING &&
+  if ((tk = dict_find(iter, 10005)) && tk->type == TUPLE_CSTRING &&
       strncmp(tk->value->cstring, "A:", 2) == 0) {
     snprintf(s_aqi, sizeof(s_aqi), "%s", tk->value->cstring + 2);
   }
@@ -933,7 +983,11 @@ static void prv_app_message_handler(DictionaryIterator *iter, void *context) {
           "OldEyes: temp='%s' desc='%s' aqi='%s' place='%s' sun=%ld/%ld diag='%s'",
           s_weather_temp, s_weather_desc, s_aqi, s_place_name,
           (long)s_sunrise, (long)s_sunset, s_diag);
-  layer_mark_dirty(s_canvas);
+  /* Accept data immediately but defer painting during overlays, quiet time or
+   * charging; the next allowed redraw uses these stored values. */
+  if (!s_overlay_active && !prv_redraw_suppressed()) {
+    layer_mark_dirty(s_canvas);
+  }
 }
 
 /* Should not happen with the 512 B inbox and the small payload, but if a
@@ -969,9 +1023,9 @@ static void prv_window_load(Window *window) {
   app_message_register_inbox_dropped(prv_inbox_dropped_cb);
   /* Generous buffer sizes: the MINIMUM inbox (124 B) silently drops weather
    * payloads (temp + desc + 2 epochs + long city name can exceed it). 512 B
-   * inbox comfortably fits everything; the outbox (256 B) is unused (C
-   * never sends). */
-  app_message_open(512, 256);
+   * inbox comfortably fits everything. The watch never sends messages, so the
+   * outbox is disabled to avoid allocating an unused buffer. */
+  app_message_open(512, 0);
   accel_tap_service_subscribe(prv_tap_handler);
   tick_timer_service_subscribe(MINUTE_UNIT, prv_tick_handler);
   battery_state_service_subscribe(prv_battery_handler);

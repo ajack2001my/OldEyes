@@ -1,10 +1,15 @@
-var RETRY_MS = 60 * 1000;
-var REFRESH_MS = 15 * 60 * 1000;
+// Weather refreshes are deliberately less frequent to reduce location and
+// network activity. Failures back off exponentially rather than retrying every
+// minute throughout an outage.
+var RETRY_INITIAL_MS = 60 * 1000;
+var RETRY_MAX_MS = 30 * 60 * 1000;
+var REFRESH_MS = 30 * 60 * 1000;
 var SAFETY_MS = 15 * 1000;
 
 var lastLat = null;
 var lastLon = null;
 var retryTimer = null;
+var retryDelayMs = RETRY_INITIAL_MS;
 var refreshTimer = null;
 var safetyTimer = null;
 var sentAnything = false;
@@ -18,9 +23,9 @@ var RAD = 180 / Math.PI;
  * because CloudPebble's toolchain never emits the message-key table
  * (symbolic names are dropped by the phone at send time - the watch showed
  * "k: empty" under that scheme). The IDs map to the toolchain auto-assignment
- * base 10000 from package.json messageKeys: sunrise=10001, sunset=10002,
- * weather_temp=10003, weather_desc=10004, place_name=10005, weather_aqi=10006
- * (request=10000 unused). Values keep marker prefixes ("T:", "D:", "L:",
+ * base 10000 from package.json messageKeys: sunrise=10000, sunset=10001,
+ * weather_temp=10002, weather_desc=10003, place_name=10004, weather_aqi=10005.
+ * Values keep marker prefixes ("T:", "D:", "L:",
  * "A:") which the watch strips. Sunrise/sunset are plain epoch ints; the
  * temp already carries the degree symbol ("31\u00B0C").
  */
@@ -37,10 +42,23 @@ function scheduleRetry() {
   if (retryTimer) {
     return;
   }
+  // Concurrent API failures share one timer, so they cannot create a retry
+  // storm or parallel refreshes.
+  var delay = retryDelayMs;
+  retryDelayMs = Math.min(retryDelayMs * 2, RETRY_MAX_MS);
   retryTimer = setTimeout(function () {
     retryTimer = null;
     refresh();
-  }, RETRY_MS);
+  }, delay);
+}
+
+function clearRetry() {
+  // A complete fresh payload succeeded; restart the backoff at one minute.
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+  retryDelayMs = RETRY_INITIAL_MS;
 }
 
 function wmoToText(code) {
@@ -165,23 +183,23 @@ function ovCacheRead() {
 }
 
 function maybeSend() {
+  // Weather, place and AQI gate the combined message. Sunrise, sunset and the
+  // description arrive with the weather response.
   if (pending.weather_temp === null || pending.place_name === null ||
       pending.aqi === null) {
     return;
   }
   /* Raw NUMERIC key IDs: CloudPebble's toolchain never emits a message-key
    * table, so symbolic names are dropped by the phone at send time (watch
-   * saw "k: empty"). Numeric IDs pass through without a table. The numbers
-   * match the toolchain's auto-assignment from package.json messageKeys
-   * (request=10000, then sunrise=10001, sunset=10002, weather_temp=10003,
-   * weather_desc=10004, place_name=10005, weather_aqi=10006). */
+   * saw "k: empty"). Numeric IDs pass through without a table and match the
+   * package.json messageKeys order starting at 10000. */
   sendToWatch({
-    10001: pending.sunrise,
-    10002: pending.sunset,
-    10003: 'T:' + pending.weather_temp,
-    10004: 'D:' + pending.weather_desc,
-    10005: 'L:' + pending.place_name,
-    10006: 'A:' + pending.aqi
+    10000: pending.sunrise,
+    10001: pending.sunset,
+    10002: 'T:' + pending.weather_temp,
+    10003: 'D:' + pending.weather_desc,
+    10004: 'L:' + pending.place_name,
+    10005: 'A:' + pending.aqi
   });
   ovCacheWrite({
     rise: pending.sunrise,
@@ -191,6 +209,7 @@ function maybeSend() {
     place: pending.place_name,
     aqi: pending.aqi
   });
+  clearRetry();
   sentAnything = true;
   pending.weather_temp = null;
   pending.weather_desc = null;
@@ -250,12 +269,12 @@ function offlineFallback() {
   var place = pending.place_name || cache.place || 'offline';
   var aqi = pending.aqi || cache.aqi || 'AQI: --';
   sendToWatch({
-    10001: rise,
-    10002: set,
-    10003: 'T:' + temp,
-    10004: 'D:' + desc,
-    10005: 'L:' + place,
-    10006: 'A:' + aqi
+    10000: rise,
+    10001: set,
+    10002: 'T:' + temp,
+    10003: 'D:' + desc,
+    10004: 'L:' + place,
+    10005: 'A:' + aqi
   });
   ovCacheWrite({
     rise: rise,
@@ -435,7 +454,7 @@ function refresh() {
           geoIpFallback();
         }
       },
-      { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 10000 }
+      { enableHighAccuracy: false, maximumAge: REFRESH_MS, timeout: 10000 }
     );
   } else {
     console.log('OldEyes: no geolocation API');
@@ -452,7 +471,11 @@ Pebble.addEventListener('ready', function () {
     clearInterval(refreshTimer);
   }
   refreshTimer = setInterval(function () {
-    console.log('OldEyes: 15 min refresh');
+    // Let an outstanding backoff retry own the next request.
+    if (retryTimer) {
+      return;
+    }
+    console.log('OldEyes: 30 min refresh');
     refresh();
   }, REFRESH_MS);
   setTimeout(refresh, 1500);

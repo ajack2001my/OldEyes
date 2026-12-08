@@ -5,14 +5,13 @@
     "watchface"
   ],
   "name": "OldEyes",
-  "version": "2.1.0",
+  "version": "5.7.0",
   "pebble": {
     "capabilities": [
       "health"
     ],
     "displayName": "Old Eyes",
     "messageKeys": [
-      "request",
       "sunrise",
       "sunset",
       "weather_temp",
